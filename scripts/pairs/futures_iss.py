@@ -12,6 +12,7 @@ python3 scripts/pairs/futures_iss.py update     # догрузка: новые �
 import csv
 import json
 import os
+import ssl
 import sys
 import time
 import urllib.request
@@ -19,6 +20,8 @@ from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "data", "futures-d")
+# С 2026-11-24 iss.moex.com использует цепочку Russian Trusted Root CA (Минцифры); системный бандл Linux её не знает.
+CA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "russian_trusted_root_ca.pem")
 BASE = "https://iss.moex.com/iss/history/engines/futures/markets/forts/securities"
 START, END = date(2014, 10, 1), date(2026, 9, 30)
 COLS = "TRADEDATE,SECID,OPEN,LOW,HIGH,CLOSE,SETTLEPRICE,VALUE,VOLUME,OPENPOSITION,SHORTNAME,ASSETCODE"
@@ -34,9 +37,11 @@ STOCKS = {
 
 
 def get(url):
+    ctx = ssl.create_default_context()
+    ctx.load_verify_locations(cafile=CA_PATH)
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
+            with urllib.request.urlopen(url, timeout=60, context=ctx) as r:
                 return json.load(r)
         except Exception as e:  # сеть ISS иногда отваливается — повтор с паузой
             print(f"повтор {attempt + 1}: {e}", file=sys.stderr)

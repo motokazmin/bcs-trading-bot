@@ -25,6 +25,12 @@ GAZR/LKOH/ROSN, и 0021–0022 сначала считались на дыряв
 `None`, и «актив из названия» тянет их как фьючерс: экспирация совпадает с ближним контрактом, в склейку спред
 не попал только из-за порядка сортировки. Два «-» в `SHORTNAME` — спред (`scripts/pairs/futures_iss.py`, `futures_series.py`).
 
+**`iss.moex.com` с 2026-11-24 отдаёт цепочку Russian Trusted Root CA (Минцифры) — системный бандл Linux её не знает.**
+Без него `scripts/pairs/futures_iss.py` падал с `CERTIFICATE_VERIFY_FAILED` и останавливал автосбор 0023 на VPS (у `apps` нет `sudo`).
+Корень лежит рядом (`scripts/pairs/russian_trusted_root_ca.pem`, до 2032-02-27, SHA-256 `D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31`),
+подгружается в `ssl.create_default_context()` через `load_verify_locations(cafile=CA_PATH)` — `CERT_REQUIRED` остаётся, проверку TLS не отключать.
+Новый клиент MOEX ISS — так же (аналог `tg-recs-audit`, коммит `8674d44`).
+
 **`-history`, `-output-dir`, `HISTORY_DIR` — базовый каталог, суффикс таймфрейма добавляется сам.**
 `--history data/history-m15` читает `data/history-m15-m15`: `analyze-trades.py` молча пропускает проверки по барам,
 `sync-history` качает всё заново в новый каталог. Передавать `data/history`.
